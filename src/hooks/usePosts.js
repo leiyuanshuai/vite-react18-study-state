@@ -1,13 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import {
-  fetchPosts,
-  selectAllPosts,
-  selectPostsState,
-  updatePostTitleOptimistic,
-  revertPostTitle,
-  confirmPostTitle,
-} from '../features/posts/postsSlice';
+import { addPost, deletePost, updatePost, addManyPosts } from '../features/posts/postsSlice';
 import {
   fetchCommentsByPost,
   selectCommentsForPost,
@@ -17,55 +10,52 @@ import {
   confirmComment,
   revertComment,
 } from '../features/comments/commentsSlice';
+import { useGetPostsQuery } from '../features/api/apiSlice';
 
-export function usePosts() {
+export function usePosts({ pollingInterval = 30000 } = {}) {
   const dispatch = useDispatch();
-  const posts = useSelector(selectAllPosts);
-  const postsState = useSelector(selectPostsState);
-
-  const ensurePostsLoaded = useCallback(() => {
-    if (postsState.status === 'idle') {
-      dispatch(fetchPosts());
+  const { data: posts = [], isLoading, isError, error, refetch } = useGetPostsQuery(
+    undefined, // 无参数
+    {
+      pollingInterval, // 30秒轮询一次
+      refetchOnFocus: true, // 窗口获得焦点时重新获取
+      refetchOnMountOrArgChange: true, // 组件挂载或参数变化时重新获取
     }
-  }, [dispatch, postsState.status]);
+  );
 
+  // 当帖子数据变化时，更新本地状态
   useEffect(() => {
-    // 自动加载一次，模拟 React 19 新的 data loading hook（这里只用副作用实现）
-    ensurePostsLoaded();
-  }, [ensurePostsLoaded]);
+    if (posts.length > 0) {
+      dispatch(addManyPosts(posts));
+    }
+  }, [dispatch, posts]);
 
   const reloadPosts = useCallback(() => {
-    dispatch(fetchPosts());
-  }, [dispatch]);
+    refetch();
+  }, [refetch]);
 
   const optimisticUpdateTitle = useCallback(
     async (post) => {
-      const clientMutationId = Date.now();
       const originalTitle = post.title;
       const newTitle = post.title + ' *';
 
       dispatch(
-        updatePostTitleOptimistic({
+        updatePost({
           id: post.id,
-          newTitle,
-          clientMutationId,
+          title: newTitle,
         }),
       );
 
       try {
         // 模拟服务端更新
         await new Promise((resolve) => setTimeout(resolve, 500));
-        dispatch(
-          confirmPostTitle({
-            id: post.id,
-            newTitle,
-          }),
-        );
+        // 确认更新
       } catch {
+        // 回滚更新
         dispatch(
-          revertPostTitle({
+          updatePost({
             id: post.id,
-            originalTitle,
+            title: originalTitle,
           }),
         );
       }
@@ -75,9 +65,8 @@ export function usePosts() {
 
   return {
     posts,
-    status: postsState.status,
-    error: postsState.error,
-    lastFetchedAt: postsState.lastFetchedAt,
+    status: isLoading ? 'loading' : isError ? 'failed' : 'succeeded',
+    error: isError ? error?.error || '加载失败' : null,
     reloadPosts,
     optimisticUpdateTitle,
   };

@@ -80,3 +80,6 @@ export const selectCommentsStatusForPost = (postId) =>
   createSelector(selectCommentsState, (comments) => comments.statusByPostId[postId] || 'idle');
 export const selectCommentsErrorForPost = (postId) =>
   createSelector(selectCommentsState, (comments) => comments.errorByPostId[postId] || null);
+
+// 添加默认导出
+export default commentsSlice;

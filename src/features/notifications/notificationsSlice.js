@@ -47,3 +47,6 @@ export const selectUnreadCount = createSelector(
   selectAllNotifications,
   (items) => items.filter((n) => !n.read).length,
 );
+
+// 添加默认导出
+export default notificationsSlice;

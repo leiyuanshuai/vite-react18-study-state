@@ -60,3 +60,6 @@ export const authSlice = createSlice({
 });
 
 export const { logout } = authSlice.actions;
+
+// 添加默认导出
+export default authSlice;

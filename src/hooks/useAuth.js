@@ -1,11 +1,10 @@
 import { useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { login, logout } from '../features/auth/authSlice';
-import { selectAuth } from '../store';
 
 export function useAuth() {
   const dispatch = useDispatch();
-  const auth = useSelector(selectAuth);
+  const auth = useSelector((state) => state.auth);
 
   const loginFn = useCallback(
     (credentials) => {

@@ -1,22 +1,14 @@
-import { configureStore, combineReducers } from '@reduxjs/toolkit';
-import {
-  persistStore,
-  persistReducer,
-  FLUSH,
-  REHYDRATE,
-  PAUSE,
-  PERSIST,
-  PURGE,
-  REGISTER,
-} from 'redux-persist';
+import { configureStore } from '@reduxjs/toolkit';
+import { persistReducer, persistStore } from 'redux-persist';
 import storage from 'redux-persist/lib/storage';
-import { authSlice } from '../features/auth/authSlice';
-import { postsSlice } from '../features/posts/postsSlice';
-import { commentsSlice } from '../features/comments/commentsSlice';
-import { notificationsSlice } from '../features/notifications/notificationsSlice';
+import { combineReducers } from '@reduxjs/toolkit';
 import { apiSlice } from '../features/api/apiSlice';
-import { listenerMiddleware } from './listeners';
+import authSlice from '../features/auth/authSlice';
+import postsSlice from '../features/posts/postsSlice';
+import commentsSlice from '../features/comments/commentsSlice';
+import notificationsSlice from '../features/notifications/notificationsSlice';
 
+// 组合所有 slices
 const rootReducer = combineReducers({
   auth: authSlice.reducer,
   posts: postsSlice.reducer,
@@ -25,28 +17,27 @@ const rootReducer = combineReducers({
   [apiSlice.reducerPath]: apiSlice.reducer,
 });
 
+// 持久化配置
 const persistConfig = {
   key: 'root',
   storage,
   whitelist: ['auth'],
 };
 
+// 创建持久化 reducer
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
+// 配置 store
 export const store = configureStore({
   reducer: persistedReducer,
-  devTools: true,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: {
-        ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
+        ignoredActions: ['persist/PERSIST', 'persist/REHYDRATE'],
       },
-    }).concat(apiSlice.middleware, listenerMiddleware.middleware),
+    }).concat(apiSlice.middleware),
+  devTools: process.env.NODE_ENV !== 'production',
 });
 
+// 创建 persistor
 export const persistor = persistStore(store);
-
-export const selectAuth = (state) => state.auth;
-export const selectPosts = (state) => state.posts;
-export const selectComments = (state) => state.comments;
-export const selectNotifications = (state) => state.notifications;

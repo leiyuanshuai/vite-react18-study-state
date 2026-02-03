@@ -1,33 +1,44 @@
-import { useGetPostsQuery } from '../features/api/apiSlice'
+import React, { useEffect, useState } from 'react';
+import { useGetPostsQuery } from '../features/api/apiSlice';
 
 export function RtkQueryPostList() {
-  const { data, isLoading, isError, error, refetch, isFetching } =
-    useGetPostsQuery()
+  const [polling, setPolling] = useState(false);
+  const { data: posts, isLoading, error, refetch } = useGetPostsQuery();
+
+  // 轮询控制
+  useEffect(() => {
+    let intervalId;
+    if (polling && !isLoading) {
+      intervalId = setInterval(() => {
+        refetch();
+      }, 30000); // 每30秒轮询一次
+    }
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [polling, isLoading, refetch]);
+
+  const togglePolling = () => {
+    setPolling(!polling);
+  };
+
+  if (isLoading) return <div>加载中...</div>;
+  if (error) return <div>错误: {error.message}</div>;
 
   return (
-    <section className="card">
-      <div className="card-header">
-        <h2>RTK Query Posts 列表示例</h2>
-        <button onClick={() => refetch()} disabled={isFetching}>
-          {isFetching ? '刷新中...' : '手动刷新'}
-        </button>
-      </div>
-      {isLoading && <p>首次加载中（带缓存）...</p>}
-      {isError && (
-        <p className="error-text">
-          {(error && error.error) || '请求失败'}
-        </p>
-      )}
-      {data && (
-        <ul className="post-list">
-          {data.map((post) => (
-            <li key={post.id} className="post-item">
-              <div className="post-title">{post.title}</div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
+    <div className="rtk-query-demo">
+      <h3>RTK Query Demo</h3>
+      <button onClick={togglePolling}>
+        {polling ? '停止轮询' : '开始轮询'}
+      </button>
+      <ul>
+        {posts?.map((post) => (
+          <li key={post.id}>
+            <strong>{post.title}</strong>
+            <p>{post.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
-
