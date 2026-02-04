@@ -36,6 +36,7 @@ export const store = configureStore({
         ignoredActions: ['persist/PERSIST', 'persist/REHYDRATE'],
       },
     }).concat(apiSlice.middleware),
+  // eslint-disable-next-line no-undef
   devTools: process.env.NODE_ENV !== 'production',
 });
 
